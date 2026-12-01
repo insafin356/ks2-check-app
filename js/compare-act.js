@@ -61,13 +61,6 @@ function materialKind(name) {
   return null;
 }
 
-function unitFactor(from, to) {
-  if (from === to) return 1;
-  if (from === 'т' && to === 'кг') return 1 / 1000;
-  if (from === 'кг' && to === 'т') return 1000;
-  return null;
-}
-
 export function compareAct(contractRows, actRows, tolerance) {
   const dictCodeUnit = new Map(), dictExactName = new Map(), dictNameUnit = new Map(), dictCode = new Map(), dictNoUnitExact = new Map(), candidatesByCodeUnit = new Map(), materialCandidates = [];
 
@@ -89,7 +82,7 @@ export function compareAct(contractRows, actRows, tolerance) {
         group: { row: c.row, displayRow: c.printedRow ?? c.row, maxPrice: p.value, minPrice: p.value, count: 1, name, prices: '|' + priceKey(p.value) + '|' },
       });
       const kind = materialKind(name);
-      if (kind) materialCandidates.push({ kind, unit, row: c.row, printedRow: c.printedRow ?? c.row, price: p.value, name });
+      if (kind) materialCandidates.push({ kind, code: c.code, unit, printedRow: c.printedRow ?? c.row });
       addContractGroup(dictCodeUnit, keyCodeUnit, c.row, p.value, name, c.printedRow ?? c.row);
       addContractGroup(dictExactName, code + '|' + compactMatchText(name) + '|' + unit, c.row, p.value, name, c.printedRow ?? c.row);
       const keyNameUnit = compactMatchText(name) + '|' + unit;
@@ -173,17 +166,14 @@ export function compareAct(contractRows, actRows, tolerance) {
         status = 'НЕ СОВПАДАЕТ ЕД. ИЗМ.'; note = 'Шифр найден в договоре, но единица измерения не совпала.'; sum.unitMismatch++;
       } else {
         const kind = materialKind(name);
-        const candidates = kind ? materialCandidates.filter(c => {
-          const factor = unitFactor(c.unit, unit);
-          return c.kind === kind && factor != null;
-        }) : [];
+        const candidates = kind ? materialCandidates.filter(c => c.kind === kind) : [];
+        status = 'ШИФР НЕ НАЙДЕН';
+        note = 'Шифр из акта отсутствует в договорных единичных расценках.';
         if (candidates.length === 1) {
-          const c = candidates[0], converted = c.price * unitFactor(c.unit, unit);
-          contract = { row: c.row, displayRow: c.printedRow, maxPrice: converted, minPrice: converted, count: 1, name: c.name, prices: '|' + priceKey(converted) + '|' };
-          note = `Материал сопоставлен по виду и наименованию; шифр договора отличается; цена договора пересчитана из ${c.unit} в ${a.unit}; `;
-        } else {
-          status = 'ШИФР НЕ НАЙДЕН'; note = 'Шифр из акта отсутствует в договорных единичных расценках.'; sum.codeNotFound++;
+          const c = candidates[0];
+          note += ` Похожий материал есть в позиции ${c.printedRow} под шифром ${c.code} (${c.unit}); другой шифр не считается совпадением.`;
         }
+        sum.codeNotFound++;
       }
 
       if (contract) {
