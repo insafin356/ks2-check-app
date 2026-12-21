@@ -126,7 +126,7 @@ async function invalidateReports() {
   await Promise.all([kvSet('report-act', null), kvSet('report-market', null)]);
   $('empty-state').style.display = '';
   $('report-table').style.display = 'none';
-  $('summary').innerHTML = ''; $('quick-filter').hidden=true; $('report-cards').replaceChildren();
+  $('summary').innerHTML = ''; $('quick-filter').hidden=true;for(const id of ['v3-score','v3-query','su-pager'])document.getElementById(id)?.remove(); $('report-cards').replaceChildren();
 }
 
 async function invalidateActReport() {
@@ -136,7 +136,7 @@ async function invalidateActReport() {
     state.report = null;
     $('empty-state').style.display = '';
     $('report-table').style.display = 'none';
-    $('summary').innerHTML = ''; $('quick-filter').hidden=true; $('report-cards').replaceChildren();
+    $('summary').innerHTML = ''; $('quick-filter').hidden=true;for(const id of ['v3-score','v3-query','su-pager'])document.getElementById(id)?.remove(); $('report-cards').replaceChildren();
   }
 }
 
@@ -246,7 +246,8 @@ const CHIP_KEYS_MARKET = [
 
 function renderReport() {
   document.querySelector('#su-pager')?.remove();const rep = state.report;
-  if (!rep) return;
+  document.querySelector('#v3-score')?.remove()
+ if (!rep) return;
   const { kind, report, summary, tolerance } = rep;
   $('empty-state').style.display = 'none';
   $('report-table').style.display = '';
@@ -266,12 +267,21 @@ function renderReport() {
   quick.hidden=!errors&&!filter;
   quick.textContent=filter==='errors'||!errors?'Все позиции ('+report.length+')':'Показать замечания ('+errors+')';
   quick.onclick=()=>{$('status-filter').value=filter==='errors'||!errors?'':'errors';renderReport()};
-  const visible = report.filter(r => !filter || (filter === 'errors'
+  let query=$('v3-query')
+ if(!query){
+ query=document.createElement('input');query.type='search';query.id='v3-query';query.className='v3-input';query.placeholder='Шифр или наименование расценки';query.ariaLabel=query.placeholder;query.oninput=renderReport;$('quick-filter').before(query)}
+ const q=query.value.trim().toLowerCase()
+ const good=report.length-errors,percent=report.length?100*good/report.length:0
+ const score=v3bars('Сверка · '+(report.length?percent.toLocaleString('ru-RU',{maximumFractionDigits:2})+'% совпадений':'нет позиций'),[['Совпадает',good],['Требует проверки',errors]],'',report.length)
+ score.id='v3-score';query.before(score)
+ const info=document.createElement('small');info.textContent='Разница за единицу = договор − проверяемая цена. Объёмы не импортируются, сумма завышения не рассчитывается.';score.append(info)
+ const visible = report.filter(r=>!q||[r.code,r.name,r.contractName].join(' ').toLowerCase().includes(q)).filter(r => !filter || (filter === 'errors'
     ? r.status !== 'ОК'
     : filter === 'not-found'
       ? r.status === 'ШИФР НЕ НАЙДЕН' || r.status === 'ПОЗИЦИЯ КП НЕ НАЙДЕНА'
       : r.status === filter));
-  const cols = kind === 'act'
+  const shown=document.createElement('small');shown.textContent='В выборке · '+visible.length+' из '+report.length;score.append(shown)
+ const cols = kind === 'act'
     ? [['Строка акта', r => r.actRow], ['Шифр', r => r.code], ['Наименование в акте', r => r.name], ['Ед. изм.', r => r.unit],
        ['Цена в акте', r => fmtNum(r.actPrice), 'num'], ['Статус', r => r.status], ['Комментарий', r => r.note],
        ['Позиция договора', r => r.contractPrintedRow ?? r.contractRow], ['Цена по договору', r => fmtNum(r.contractPrice), 'num'],
@@ -299,15 +309,16 @@ function renderReport() {
     const money=v=>v==null?'—':esc(fmtNum(v))+' ₽';
     return `<article class="compare-card ${rowCls(r.status)}"><b>№ ${esc(kind==='act'?r.actRow:r.marketRow)} · ${esc(r.code)}</b>
     <div>${badgeHtml(r.status)}</div>
-    <div class="price-pair"><span>${kind==='act'?'В акте':'В каталоге'}<strong>${money(kind==='act'?r.actPrice:r.marketPrice)}</strong></span>
+    <div class="price-pair ${r.status!=='ОК'?'v3-diff':''}"><span>${kind==='act'?'В акте':'В каталоге'}<strong>${money(kind==='act'?r.actPrice:r.marketPrice)}</strong></span>
     <span>В договоре<strong>${money(r.contractPrice)}</strong></span></div>
-    <p>Разница · ${money(r.diff)}</p>
+    <p class="${r.status!=='ОК'?'v3-hot':''}">Разница · ${money(r.diff)}</p>
     <details><summary>Описание и сверка</summary>${cols.filter(([key])=>!['Статус','Шифр','Цена','Цена в акте','Цена по договору','Разница'].includes(key)).map(([key,get])=>'<p><b>'+key+'</b> '+esc(get(r))+'</p>').join('')}</details></article>`;
   }).join('')||'<p>По выбранному фильтру позиций нет.</p>';
   table.innerHTML = '<thead><tr>' + cols.map(([h]) => `<th>${h}</th>`).join('') + '</tr></thead>' +
     '<tbody>' + visible.map(r => {
       const cls = rowCls(r.status);
       return `<tr class="${cls}">` + cols.map(([h, get, cls2]) => {
+        if(r.status!=='ОК'&&['Цена в акте','Цена по договору','Цена','Разница'].includes(h))return '<td class="num v3-hot">'+esc(get(r))+'</td>'
         if (h === 'Статус') return `<td class="status-cell">${badgeHtml(r.status)}</td>`;
         if (h === 'Шифр') return `<td class="code-cell">${esc(get(r))}</td>`;
         return `<td${cls2 ? ` class="${cls2}"` : ''}>${esc(get(r))}</td>`;
@@ -500,7 +511,7 @@ $('btn-export').addEventListener('click', () => {
  if(!theme||document.querySelector('#suite-info'))return
  const b=document.createElement('button');b.type='button';b.id='suite-info';b.innerHTML='<span aria-hidden="true">?</span>';theme.before(b)
  const panel=document.createElement('dialog');panel.id='suite-panel';panel.setAttribute('aria-labelledby','suite-title')
- panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN · 21.12.2026 · 2</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
+ panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 3.0 · 21.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
  document.body.append(panel)
  const el=id=>panel.querySelector('#suite-'+id)
  const status=()=>{b.dataset.online=String(navigator.onLine);b.title=b.ariaLabel='Справка и доступ · '+(navigator.onLine?'сеть подключена':'без сети');el('state').textContent=(navigator.onLine?'Сеть подключена':'Без сети')+' · '+(navigator.serviceWorker?.controller?'страницу обслуживает сервис-воркер':'автономная копия пока не подтверждена')}
@@ -520,5 +531,21 @@ function suiteUndo(label,restore){
  box.append(action);document.body.append(box)
  action.onclick=async()=>{action.disabled=true;try{if(await restore()===false)box.textContent='Исходные данные изменились. Возврат недоступен.';else box.remove()}catch{box.textContent='Не удалось восстановить запись'}}
  setTimeout(()=>box.remove(),20000)
+}
+
+
+function v3bars(title,entries,unit='',max=0){
+ const box=document.createElement('section');box.className='v3-box'
+ const h=document.createElement('h3');h.textContent=title;box.append(h)
+ const bars=document.createElement('div');bars.className='v3-bars';box.append(bars)
+ const limit=max||Math.max(1,...entries.map(x=>Math.abs(x[1])||0))
+ for(const [label,n] of entries){
+ const row=document.createElement('div');row.className='v3-bar'
+ const caption=document.createElement('span'),val=document.createElement('b'),bar=document.createElement('i')
+ caption.textContent=label;val.textContent=Number.isFinite(n)?n.toLocaleString('ru-RU',{maximumFractionDigits:2})+(unit?' '+unit:''):'—'
+ bar.style.setProperty('--ratio',Math.min(100,100*Math.abs(n||0)/limit)+'%');if(n<0)val.className='v3-hot'
+ row.append(caption,val,bar);bars.append(row)
+ }
+ return box
 }
 
