@@ -58,7 +58,7 @@ for(const input of document.querySelectorAll('.upload input[type=file]')){
  const name=input.closest('.upload').querySelector('h2').textContent;
  input.setAttribute('aria-label',name);
  const replace=document.createElement('button');
- replace.type='button';replace.hidden=true;replace.textContent='Заменить файл';
+ replace.type='button';replace.classList.add('ghost','su-replace');replace.hidden=true;replace.textContent='Заменить файл';
  replace.setAttribute('aria-label','Заменить файл · '+name);
  replace.onclick=()=>input.click();
  input.after(replace);
@@ -152,7 +152,7 @@ $('file-contract').addEventListener('change', async e => {
       if (frac != null) setProgress('contract-progress', frac);
     });
     state.contract = { rows, meta, fileName: file.name };
-    await kvSet('contract', state.contract);
+    await kvSet('contract', state.contract);document.getElementById('contract-meta').title='Сохранено · '+new Date().toLocaleTimeString('ru-RU');
     await invalidateReports();
     setProgress('contract-progress', null);
     setStatus('contract-status', `Загружено ${rows.length} договорных расценок СМР (страницы ${meta.startPage}–${meta.endPage}).`, 'success');
@@ -175,7 +175,7 @@ $('file-act').addEventListener('change', async e => {
   try {
     const parsed = parseActWorkbook(await readFile(file));
     state.act = { ...parsed, fileName: file.name };
-    await kvSet('act', state.act);
+    await kvSet('act', state.act);document.getElementById('act-meta').title='Сохранено · '+new Date().toLocaleTimeString('ru-RU');
     await invalidateActReport();
     setStatus('act-status', `Акт загружен: ${parsed.rows.length} позиций (лист «${parsed.meta.sheet}»), пропущено строк: ${parsed.meta.skipped}.`, 'success');
     $('act-meta').textContent = `Колонки: обоснование — ${parsed.meta.cols.code}, наименование — ${parsed.meta.cols.name}, ед.изм. — ${parsed.meta.cols.unit}, цена — ${parsed.meta.cols.price}; первая строка данных: ${parsed.meta.headerRow}`;
@@ -195,7 +195,7 @@ $('file-market').addEventListener('change', async e => {
   try {
     const parsed = parseMarketWorkbook(await readFile(file));
     state.market = { ...parsed, fileName: file.name };
-    await kvSet('market', state.market);
+    await kvSet('market', state.market);document.getElementById('market-meta').title='Сохранено · '+new Date().toLocaleTimeString('ru-RU');
     setStatus('market-status', `Мастер-каталог загружен: ${parsed.rows.length} позиций (лист «${parsed.meta.sheet}»), пропущено строк: ${parsed.meta.skipped}.`, 'success');
     renderPositionPages();
     renderStatusbar();
@@ -245,7 +245,7 @@ const CHIP_KEYS_MARKET = [
 ];
 
 function renderReport() {
-  const rep = state.report;
+  document.querySelector('#su-pager')?.remove();const rep = state.report;
   if (!rep) return;
   const { kind, report, summary, tolerance } = rep;
   $('empty-state').style.display = 'none';
@@ -261,7 +261,7 @@ function renderReport() {
   const filter = $('status-filter').value;
   const errors=report.filter(r=>r.status!=='ОК').length;
   $('quick-filter').hidden=false;
-  $('quick-filter').querySelector('strong').textContent='Замечаний '+errors+' из '+report.length;
+  $('quick-filter').querySelector('strong').innerHTML='<span class="su-chip">Проверено '+report.length+'</span> <span class="su-chip su-done">Совпало '+(report.length-errors)+'</span> <span class="su-chip su-mark">Замечаний '+errors+' из '+report.length+'</span>';
   const quick=$('errors-only');
   quick.hidden=!errors&&!filter;
   quick.textContent=filter==='errors'||!errors?'Все позиции ('+report.length+')':'Показать замечания ('+errors+')';
@@ -282,9 +282,22 @@ function renderReport() {
        ['Цена по договору', r => fmtNum(r.contractPrice), 'num'], ['Разница', r => fmtNum(r.diff), 'num'], ['Дублей', r => r.duplicates]];
 
   const table = $('report-table');
+ document.querySelector('#su-pager')?.remove()
+ if(visible.some(r=>r.status!=='ОК')){
+ const pager=document.createElement('div');pager.id='su-pager';pager.className='su-screen su-track'
+ pager.innerHTML='<button type="button" aria-label="Предыдущее замечание">←</button><span>По замечаниям</span><button type="button" aria-label="Следующее замечание">→</button>'
+ let current=-1
+ pager.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
+ const rows=Array.from(document.querySelectorAll('#report-cards .row-err,#report-cards .row-warn,#report-table tr.row-err,#report-table tr.row-warn')).filter(x=>x.getClientRects().length)
+ if(!rows.length)return
+ current=(current<0?(i?0:rows.length-1):(current+(i?1:-1)+rows.length)%rows.length)
+ const row=rows[current];row.scrollIntoView({block:'center',inline:'nearest'});row.classList.add('su-alert');setTimeout(()=>row.classList.remove('su-alert'),1800)
+ pager.querySelector('span').textContent='Замечание '+(current+1)+' из '+rows.length})
+ $('quick-filter').after(pager)}
+ 
   $('report-cards').innerHTML=visible.map(r=>{
     const money=v=>v==null?'—':esc(fmtNum(v))+' ₽';
-    return `<article class="compare-card"><b>№ ${esc(kind==='act'?r.actRow:r.marketRow)} · ${esc(r.code)}</b>
+    return `<article class="compare-card ${rowCls(r.status)}"><b>№ ${esc(kind==='act'?r.actRow:r.marketRow)} · ${esc(r.code)}</b>
     <div>${badgeHtml(r.status)}</div>
     <div class="price-pair"><span>${kind==='act'?'В акте':'В каталоге'}<strong>${money(kind==='act'?r.actPrice:r.marketPrice)}</strong></span>
     <span>В договоре<strong>${money(r.contractPrice)}</strong></span></div>
@@ -478,3 +491,34 @@ $('btn-export').addEventListener('click', () => {
   renderStatusbar();
   if (state.report) renderReport();
 })();
+
+
+// INSAFIN 21.12.2026 • local UI only
+;(()=>{
+ const init=()=>{
+ const app='ks2', theme=document.querySelector('#theme,#theme-toggle,#visual-theme')
+ if(!theme||document.querySelector('#suite-info'))return
+ const b=document.createElement('button');b.type='button';b.id='suite-info';b.innerHTML='<span aria-hidden="true">?</span>';theme.before(b)
+ const panel=document.createElement('dialog');panel.id='suite-panel';panel.setAttribute('aria-labelledby','suite-title')
+ panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN · 21.12.2026 · 2</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
+ document.body.append(panel)
+ const el=id=>panel.querySelector('#suite-'+id)
+ const status=()=>{b.dataset.online=String(navigator.onLine);b.title=b.ariaLabel='Справка и доступ · '+(navigator.onLine?'сеть подключена':'без сети');el('state').textContent=(navigator.onLine?'Сеть подключена':'Без сети')+' · '+(navigator.serviceWorker?.controller?'страницу обслуживает сервис-воркер':'автономная копия пока не подтверждена')}
+ status();addEventListener('online',status);addEventListener('offline',status)
+ b.onclick=()=>{status();el('access').textContent=document.querySelector('#access-status,#offline-status')?.textContent?.trim()||'Вход через Cloudflare Access. Срок подписки приложению не передаётся.';el('saved').textContent=app==='gnb'?'Сохраните расчёт в Excel.':'Для переноса данных используйте экспорт. Не очищайте данные сайта.';panel.showModal()}
+ const notify=()=>{b.dataset.update='yes';b.title=b.ariaLabel='Справка и доступ · доступно обновление';el('message').textContent='Версия обновляется. Сохраните работу и откройте приложение заново.'}
+ navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(controlled)notify();status()})
+ const controlled=!!navigator.serviceWorker?.controller
+ el('update').onclick=async()=>{try{const reg=await navigator.serviceWorker?.getRegistration();if(!reg)throw Error();await reg.update();if(reg.installing||reg.waiting||b.dataset.update)notify();else el('message').textContent='Новых версий нет.'}catch{el('message').textContent='Проверка недоступна. Проверьте соединение и вход.'}}
+ }
+ if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',init);init()
+})()
+function suiteUndo(label,restore){
+ document.querySelector('#suite-undo')?.remove()
+ const box=document.createElement('div'),action=document.createElement('button')
+ box.id='suite-undo';box.role='status';box.textContent=label;action.type='button';action.textContent='Вернуть'
+ box.append(action);document.body.append(box)
+ action.onclick=async()=>{action.disabled=true;try{if(await restore()===false)box.textContent='Исходные данные изменились. Возврат недоступен.';else box.remove()}catch{box.textContent='Не удалось восстановить запись'}}
+ setTimeout(()=>box.remove(),20000)
+}
+
