@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>КС-2 - INSAFIN</title><link rel="icon" sizes="any" href="./favicon.ico?v=2">
 
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=ui-20261221">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -98,7 +98,7 @@
 
   <section id="tab-report" class="tab">
     <div class="report-controls card">
-      <select id="status-filter">
+      <select id="status-filter" aria-label="Статус позиции">
         <option value="">Все статусы</option>
         <option value="errors">Все замечания (ошибки)</option>
         <option value="ОК">ОК</option>
@@ -115,20 +115,20 @@
         <option value="ЦЕНА НЕ РАВНА ДОГОВОРНОЙ">ЦЕНА НЕ РАВНА ДОГОВОРНОЙ</option>
       </select>
     </div>
-    <div id="summary" class="summary"></div>
+    <div id="quick-filter" hidden><strong aria-live="polite"></strong><button type="button" id="errors-only"></button></div><div id="summary" class="summary"></div>
     <div class="table-wrap" id="table-wrap">
       <div class="empty" id="empty-state">
         <span class="big">≡</span>
         Отчет ещё не сформирован. Загрузите договор, затем КС-2 или Мастер-каталог,
         и нажмите «Проверить» — расхождения появятся здесь.
       </div>
-      <table id="report-table" style="display:none"></table>
+      <div id="report-cards"></div><table id="report-table" style="display:none"></table>
     </div>
   </section>
 </main>
 
 <script src="vendor/xlsx-js-style.js"></script>
-<script type="module" src="js/app.js?v=strict-material-code-1"></script>
+<script type="module" src="js/app.js?v=ui-20261221"></script>
 <script>
   if ('serviceWorker' in navigator) {
     let refreshing = false;

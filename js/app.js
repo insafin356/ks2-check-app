@@ -1,4 +1,4 @@
-﻿/* Точка входа: вкладки, загрузка файлов, проверки, страницы позиций, отчёт */
+/* Точка входа: вкладки, загрузка файлов, проверки, страницы позиций, отчёт */
 import { parseContractPdf, CONTRACT_PARSER_VERSION } from './pdf-contract.js?v=wide-units-1';
 import { parseActWorkbook, ACT_PARSER_VERSION } from './xlsx-act.js?v=act-14col-1';
 import { parseMarketWorkbook } from './xlsx-market.js';
@@ -48,14 +48,30 @@ tabs.addEventListener('click', e => {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + btn.dataset.tab));
   renderPositionPages();
   if (btn.dataset.tab === 'report') renderReport();
+  window.scrollTo(0,0);
 });
 function gotoTab(name) {
   tabs.querySelector(`[data-tab="${name}"]`).click();
 }
 
+for(const input of document.querySelectorAll('.upload input[type=file]')){
+ const name=input.closest('.upload').querySelector('h2').textContent;
+ input.setAttribute('aria-label',name);
+ const replace=document.createElement('button');
+ replace.type='button';replace.hidden=true;replace.textContent='Заменить файл';
+ replace.setAttribute('aria-label','Заменить файл · '+name);
+ replace.onclick=()=>input.click();
+ input.after(replace);
+}
 function setStatus(id, text, cls) {
+  const input=$('file-'+id.split('-')[0]);
+  if(input&&input.type==='file'){
+    input.hidden=cls==='success';
+    input.nextElementSibling.hidden=!input.hidden;
+  }
   const el = $(id);
-  el.textContent = text || '';
+  const source=state[id.split('-')[0]];
+  el.textContent = cls==='success'&&source?.fileName&&!text.includes(source.fileName)?source.fileName+' · '+text:text||'';
   el.className = 'status' + (cls ? ' ' + cls : '');
 }
 
@@ -110,7 +126,7 @@ async function invalidateReports() {
   await Promise.all([kvSet('report-act', null), kvSet('report-market', null)]);
   $('empty-state').style.display = '';
   $('report-table').style.display = 'none';
-  $('summary').innerHTML = '';
+  $('summary').innerHTML = ''; $('quick-filter').hidden=true; $('report-cards').replaceChildren();
 }
 
 async function invalidateActReport() {
@@ -120,7 +136,7 @@ async function invalidateActReport() {
     state.report = null;
     $('empty-state').style.display = '';
     $('report-table').style.display = 'none';
-    $('summary').innerHTML = '';
+    $('summary').innerHTML = ''; $('quick-filter').hidden=true; $('report-cards').replaceChildren();
   }
 }
 
@@ -238,9 +254,18 @@ function renderReport() {
   $('summary').innerHTML =
     `<span class="chip">Правило цены: ${kind === 'act' ? 'цена в акте &lt;= цена по договору' : 'цена Мастер-каталога = цена по договору'}</span>` +
     `<span class="chip">Допуск: ${tolerance}</span>` +
-    chips.map(([label, key]) => `<span class="chip ${key === 'ok' ? 'ok' : key === 'totalErrors' ? 'err' : ''}">${label}: ${summary[key] ?? 0}</span>`).join('');
+    chips.filter(([,key])=>summary[key]>0).map(([label, key]) => `<span class="chip ${key === 'ok' ? 'ok' : key === 'totalErrors' ? 'err' : ''}">${label}: ${summary[key] ?? 0}</span>`).join('');
 
+  const zero=chips.filter(([,key])=>!summary[key]);
+  if(zero.length)$('summary').insertAdjacentHTML('beforeend','<details><summary>Все статусы</summary>'+zero.map(([label])=>'<span class="chip">'+label+': 0</span>').join(' ')+'</details>');
   const filter = $('status-filter').value;
+  const errors=report.filter(r=>r.status!=='ОК').length;
+  $('quick-filter').hidden=false;
+  $('quick-filter').querySelector('strong').textContent='Замечаний '+errors+' из '+report.length;
+  const quick=$('errors-only');
+  quick.hidden=!errors&&!filter;
+  quick.textContent=filter==='errors'||!errors?'Все позиции ('+report.length+')':'Показать замечания ('+errors+')';
+  quick.onclick=()=>{$('status-filter').value=filter==='errors'||!errors?'':'errors';renderReport()};
   const visible = report.filter(r => !filter || (filter === 'errors'
     ? r.status !== 'ОК'
     : filter === 'not-found'
@@ -257,6 +282,15 @@ function renderReport() {
        ['Цена по договору', r => fmtNum(r.contractPrice), 'num'], ['Разница', r => fmtNum(r.diff), 'num'], ['Дублей', r => r.duplicates]];
 
   const table = $('report-table');
+  $('report-cards').innerHTML=visible.map(r=>{
+    const money=v=>v==null?'—':esc(fmtNum(v))+' ₽';
+    return `<article class="compare-card"><b>№ ${esc(kind==='act'?r.actRow:r.marketRow)} · ${esc(r.code)}</b>
+    <div>${badgeHtml(r.status)}</div>
+    <div class="price-pair"><span>${kind==='act'?'В акте':'В каталоге'}<strong>${money(kind==='act'?r.actPrice:r.marketPrice)}</strong></span>
+    <span>В договоре<strong>${money(r.contractPrice)}</strong></span></div>
+    <p>Разница · ${money(r.diff)}</p>
+    <details><summary>Описание и сверка</summary>${cols.filter(([key])=>!['Статус','Шифр','Цена','Цена в акте','Цена по договору','Разница'].includes(key)).map(([key,get])=>'<p><b>'+key+'</b> '+esc(get(r))+'</p>').join('')}</details></article>`;
+  }).join('')||'<p>По выбранному фильтру позиций нет.</p>';
   table.innerHTML = '<thead><tr>' + cols.map(([h]) => `<th>${h}</th>`).join('') + '</tr></thead>' +
     '<tbody>' + visible.map(r => {
       const cls = rowCls(r.status);
