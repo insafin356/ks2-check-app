@@ -105,7 +105,7 @@ function renderStatusbar() {
     parts.push(`<b class="${good || bad}">Мастер-каталог: ${state.reportMarket.summary.ok}/${state.reportMarket.summary.ok + state.reportMarket.summary.totalErrors}</b>`);
   }
   if (!parts.length) { el.hidden = true; return; }
-  el.innerHTML = parts.join(' · ');
+  el.innerHTML = (state.contract?'<details class="fold42"><summary>Договор · '+state.contract.rows.length+' расц.</summary><div>'+parts.slice(0,2).join(' · ')+'</div></details>':'')+'<span>'+parts.slice(state.contract?2:0).join(' · ')+'</span>';
 }
 
 /* ── Бейджи статусов ────────────────────────────────────────── */
@@ -314,14 +314,14 @@ function renderReport() {
  if(!rows.length)return
  current=(current<0?(i?0:rows.length-1):(current+(i?1:-1)+rows.length)%rows.length)
  const row=rows[current];row.scrollIntoView({block:'center',inline:'nearest'});row.classList.add('su-alert');setTimeout(()=>row.classList.remove('su-alert'),1800)
- pager.querySelector('span').textContent='Замечание '+(current+1)+' из '+rows.length})
+ pager.querySelector('span').textContent='Замечание '+(current+1)+' из '+rows.length;pager.classList.add('pointing42')})
  $('quick-filter').after(pager)
  const list=visible.filter(x=>x.status!=='ОК')
  let seen=review41.get(rep)
  if(!seen){seen=new Set();review41.set(rep,seen)}
  const launch=document.createElement('button');launch.className='iv-btn';launch.type='button'
  const label=()=>{launch.textContent='Разбор · '+list.filter(r=>seen.has(r)).length+' из '+list.length}
- label();pager.append(launch)
+ pager.querySelector("span").setAttribute("aria-live","polite");label();launch.classList.add("review42");pager.append(launch)
  launch.onclick=()=>{
  let i=current<0?Math.max(0,list.findIndex(x=>!seen.has(x))):current%list.length
  const modal=document.createElement('dialog');modal.className='iv-modal pro41';modal.ariaLabel='Разбор замечаний'
@@ -550,7 +550,7 @@ $('btn-export').addEventListener('click', () => {
  if(!theme||document.querySelector('#suite-info'))return
  const b=document.createElement('button');b.type='button';b.id='suite-info';b.innerHTML='<span aria-hidden="true">?</span>';theme.before(b)
  const panel=document.createElement('dialog');panel.id='suite-panel';panel.setAttribute('aria-labelledby','suite-title')
- panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 4.1 · 22.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
+ panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 4.2 · 22.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
  document.body.append(panel)
  const guide=document.createElement('ol');guide.className='iv-guide'
  for(const txt of ["Загрузите договор и выберите акт или каталог.", "Запустите проверку. Для просмотра расхождений откройте замечания.", "Сверьте единицы измерения и цены перед экспортом."]){const item=document.createElement('li');item.textContent=txt;guide.append(item)}

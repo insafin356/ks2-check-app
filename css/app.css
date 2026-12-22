@@ -519,3 +519,28 @@ body :is(.v3-box,.iv-tile,.card,.p41-panel) strong{font-variant-numeric:tabular-
 @media print{.pro41{display:none!important}}
 
 @media screen{#su-pager{flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}#su-pager button{min-height:44px}#table-contract tr.su-alert td{background:var(--p41-fill)!important;color:var(--su-fg)!important}dialog.pro41.iv-modal{max-width:min(620px,96vw)}@media(max-width:600px){dialog.pro41.iv-modal{height:96dvh}#su-pager .iv-btn{flex:1 1 100%}}}
+
+@media screen{body .fold42>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.35;color:var(--su-fg)}
+body .fold42>summary:before{content:"›";font-size:20px;line-height:1;color:var(--su-a)}
+body .fold42[open]>summary:before{transform:rotate(90deg)}
+body .fold42>summary::-webkit-details-marker{display:none}
+body .fold42>summary:focus-visible,body .select42:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:600px){body .su-total{font-variant-numeric:tabular-nums}body .iv-tile{overflow-wrap:anywhere}body .iv-row>*{min-width:0}}}
+
+@media screen{body #statusbar:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 10px;padding-block:0;font-size:13px;text-transform:none}
+body #statusbar .fold42>summary{font-size:13px}body #statusbar .fold42[open]{width:100%;overflow-wrap:anywhere;padding-bottom:8px}
+body #statusbar span:empty{display:none}
+body #su-pager:has(.review42){display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;padding:6px!important}
+body #su-pager:has(.review42)>span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+body #su-pager .review42{grid-area:1/2;width:100%!important;font-weight:650;background:var(--su-a)!important;color:#151515!important}
+body #su-pager>button:not(.review42){width:44px!important;padding:0!important;color:var(--su-fg)!important;background:var(--su-bg)!important}
+body .card.upload{padding-block:12px!important}body .card.upload h2{margin-block:0 7px}body .card.upload .status{overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:600px){body #tabs button{padding-block:7px!important;min-height:44px!important}body #statusbar{line-height:1.35}}}
+
+@media screen{body .app-header #statusbar.statusbar:not([hidden]){display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0 12px!important;gap:0 6px!important}
+body #statusbar .fold42{margin:0!important;padding:0!important}
+body #statusbar .fold42>div{overflow-wrap:anywhere;white-space:normal}
+body #statusbar>span:not(:empty){display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 0}
+body #su-pager.pointing42:has(.review42)>span{position:static;clip-path:none;grid-row:2;grid-column:1/4;width:auto;height:auto;text-align:center;font-size:13px;line-height:1.35}
+body #su-pager .review42{min-width:0!important;padding-inline:4px!important}
+body #su-pager .review42:focus-visible{outline:2px solid currentColor;outline-offset:2px}}
