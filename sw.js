@@ -1,9 +1,9 @@
 /* Service worker: офлайн-кеш приложения и библиотек */
-const CACHE = 'ks2-offline-3-20261221';
+const CACHE = 'ks2-offline-4-20261222';
 const ASSETS = [
   './', './favicon.ico', './manifest.json', './icons/maskable-512.png',
-  './css/app.css?v=ui-3-20261221',
-  './js/app.js?v=ui-3-20261221', './js/pdf-contract.js?v=wide-units-1', './js/app.js', './js/norm.js?v=unit-compare-1', './js/norm.js', './js/pdf-contract.js', './js/xlsx-act.js?v=act-14col-1', './js/xlsx-act.js', './js/xlsx-market.js',
+  './css/app.css?v=ui-4-20261222',
+  './js/app.js?v=ui-4-20261222', './js/pdf-contract.js?v=wide-units-1', './js/app.js', './js/norm.js?v=unit-compare-1', './js/norm.js', './js/pdf-contract.js', './js/xlsx-act.js?v=act-14col-1', './js/xlsx-act.js', './js/xlsx-market.js',
   './js/compare-act.js?v=strict-material-code-1', './js/compare-act.js', './js/compare-market.js', './js/report-export.js?v=export-name-1', './js/report-export.js', './js/store.js',
   './vendor/pdf.min.mjs', './vendor/pdf.worker.min.mjs', './vendor/xlsx.mjs', './vendor/cpexcel.full.mjs', './vendor/xlsx.zahl.mjs', './vendor/xlsx-js-style.js',
   './icons/icon-192.png', './icons/icon-512.png',
