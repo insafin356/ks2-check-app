@@ -544,3 +544,24 @@ body #statusbar>span:not(:empty){display:flex;align-items:center;gap:5px;flex-wr
 body #su-pager.pointing42:has(.review42)>span{position:static;clip-path:none;grid-row:2;grid-column:1/4;width:auto;height:auto;text-align:center;font-size:13px;line-height:1.35}
 body #su-pager .review42{min-width:0!important;padding-inline:4px!important}
 body #su-pager .review42:focus-visible{outline:2px solid currentColor;outline-offset:2px}}
+
+@media screen{html{scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom))}body :is(button,a,summary,input,select,textarea,[tabindex]):focus-visible{outline:2px solid currentColor;outline-offset:2px}
+ body :is(.iv-tile,.iv-row,.card,.tree-card,.compare-card) :is(strong,b,small){overflow-wrap:anywhere;min-width:0}
+ body :is(.su-total,.iv-row,.metric,.res-val,.num){font-variant-numeric:tabular-nums}
+ @media(max-width:680px){body :is(input,textarea,select){scroll-margin-block:110px 74px}body:has(input:focus,textarea:focus,[contenteditable=true]:focus) .su-total{display:none!important}}
+ @media(max-height:460px){body .su-total{position:static!important;transform:none!important;margin:10px auto;max-width:100%}}}
+
+@media screen{body .compare-card,body .compare-card :is(b,p,small,strong,summary),body .card.upload :is(h2,.status,.meta),body .iv-modal.pro41{overflow-wrap:anywhere;white-space:normal;line-height:1.45;min-width:0}
+body .compare-card>.price-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body .compare-card .price-pair strong{font-variant-numeric:tabular-nums}
+body .badge.absent43,body .iv-modal .badge.absent43{background:var(--p41-fill)!important;color:var(--su-a)!important;border:1px dashed currentColor!important;white-space:normal}
+body .card.upload:has(.status:not(:empty)){border-left:3px solid var(--su-line);padding-block:10px!important}
+body .card.upload h2{line-height:1.3}
+body #su-pager:has(.review42){bottom:auto!important;top:0;scroll-margin-top:12px}
+body #report-cards .compare-card,body #report-table tr{scroll-margin-block:100px 20px}
+@media(max-width:600px){body .app-header #tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding:0 4px!important;align-items:stretch}
+body .app-header #tabs button[data-tab]{grid-column:auto!important;min-width:0!important;min-height:48px!important;padding:5px 1px!important;font-size:13px!important;line-height:1.22!important;white-space:normal!important;overflow-wrap:normal;hyphens:manual}
+body .app-header #statusbar.statusbar{font-size:13px!important}
+body #su-pager:has(.review42){position:relative!important;top:auto!important;margin-block:8px}
+body .compare-card{padding:13px!important}body .compare-card>p{margin-block:8px}}
+@media(max-width:355px){body .app-header #tabs{grid-template-columns:repeat(6,1fr)!important}body .app-header #tabs button[data-tab]{grid-column:span 2!important}body .app-header #tabs button[data-tab]:nth-child(n+4){grid-column:span 3!important}}}
