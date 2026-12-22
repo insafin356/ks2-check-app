@@ -575,3 +575,10 @@ body .compare-card{padding:13px!important}body .compare-card>p{margin-block:8px}
  dialog.pro41 .prices44 strong{font-variant-numeric:tabular-nums}
  dialog.pro41 .p41-note{border-inline-start:3px solid var(--su-a);padding-inline-start:10px}
  @media(max-width:380px){dialog.pro41 .prices44{grid-template-columns:1fr!important}}}
+
+@media screen and (min-width:1024px) and (hover:hover) and (pointer:fine) {
+ body .app-header .hdr-row,body .app-header #tabs,body main{max-width:1240px;margin-inline:auto;padding-inline:24px!important;box-sizing:border-box}
+ body .app-header .hdr-row{gap:12px;padding-block:12px}
+ body .app-header #statusbar.statusbar{padding-inline:max(24px,calc((100% - 1192px)/2))!important}
+ body #statusbar .fold42 summary,body .upload p,body .upload label{font-size:15px;line-height:1.45}
+}
