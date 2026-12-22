@@ -565,3 +565,13 @@ body .app-header #statusbar.statusbar{font-size:13px!important}
 body #su-pager:has(.review42){position:relative!important;top:auto!important;margin-block:8px}
 body .compare-card{padding:13px!important}body .compare-card>p{margin-block:8px}}
 @media(max-width:355px){body .app-header #tabs{grid-template-columns:repeat(6,1fr)!important}body .app-header #tabs button[data-tab]{grid-column:span 2!important}body .app-header #tabs button[data-tab]:nth-child(n+4){grid-column:span 3!important}}}
+
+@media screen{@media(forced-colors:active){body :is(button,input,select,textarea,summary):focus-visible{outline:3px solid Highlight!important}}
+ @media(prefers-reduced-motion:reduce){html,body,dialog,body :is(.viewport43,.trace43){scroll-behavior:auto!important}}}
+
+@media screen{dialog.pro41 :is(h3,.p41-note,.iv-tile,strong,div){min-width:0;overflow-wrap:anywhere}
+ dialog.pro41 select{width:100%;max-width:100%;font:inherit;min-height:44px;color:inherit;background:var(--su-bg);border-radius:10px;border:1px solid var(--su-line)}
+ dialog.pro41 .prices44{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+ dialog.pro41 .prices44 strong{font-variant-numeric:tabular-nums}
+ dialog.pro41 .p41-note{border-inline-start:3px solid var(--su-a);padding-inline-start:10px}
+ @media(max-width:380px){dialog.pro41 .prices44{grid-template-columns:1fr!important}}}

@@ -331,6 +331,17 @@ function renderReport() {
  const money=n=>n==null?'—':esc(fmtNum(n))+' ₽'
  modal.innerHTML='<div class="iv-row"><strong>Замечание '+(i+1)+' из '+list.length+'</strong><button class="iv-btn" type="button">Закрыть</button></div><h3>'+esc(r.code||'Без шифра')+'</h3><div>'+esc(r.name||'')+'</div><div class="iv-grid"><div class="iv-tile"><small>'+(a?'Акт':'Каталог')+' · № '+esc(a?r.actRow:r.marketRow)+'</small><strong class="v3-hot">'+money(a?r.actPrice:r.marketPrice)+'</strong><small>'+esc(r.unit||'')+'</small></div><div class="iv-tile"><small>Договор · '+esc(contract?.printedRow??r.contractRow??'—')+'</small><strong>'+money(r.contractPrice)+'</strong><small>'+esc(contract?.unit||'')+'</small></div></div><div class="p41-note">'+badgeHtml(r.status)+'<br>'+esc(r.note||'')+'</div><p>Разница за единицу · '+money(r.diff)+'</p><small>Отметки действуют до перезагрузки. Результат сверки остаётся прежним.</small><div class="p41-tools"></div>'
  modal.querySelector('button').onclick=()=>modal.close()
+ const reason=modal.querySelector('.p41-note'),heading=modal.querySelector('h3')
+ heading.after(reason)
+ const prices=modal.querySelector('.iv-grid')
+ prices.classList.add('prices44')
+ if(list.length>5){
+ const pick=document.createElement('select');pick.setAttribute('aria-label','Перейти к замечанию')
+ list.forEach((row,n)=>pick.add(new Option((n+1)+' · '+(row.code||'Без шифра')+' · '+row.status,String(n))))
+ pick.selectedIndex=i
+ pick.onchange=()=>{i=pick.selectedIndex;paint();modal.scrollTop=0;modal.querySelector('select').focus()}
+ heading.before(pick)
+ }
  const act=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.className='iv-btn';b.textContent=txt;b.onclick=fn;modal.lastChild.append(b);return b}
  if(contract)act('К позиции договора',()=>{
  modal.close();state.showAll.contract=true;gotoTab('contract');renderContractPage()
@@ -551,7 +562,7 @@ $('btn-export').addEventListener('click', () => {
  if(!theme||document.querySelector('#suite-info'))return
  const b=document.createElement('button');b.type='button';b.id='suite-info';b.innerHTML='<span aria-hidden="true">?</span>';theme.before(b)
  const panel=document.createElement('dialog');panel.id='suite-panel';panel.setAttribute('aria-labelledby','suite-title')
- panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 4.3 · 22.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
+ panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 4.4 · 22.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
  document.body.append(panel)
  const guide=document.createElement('ol');guide.className='iv-guide'
  for(const txt of ["Загрузите договор и выберите акт или каталог.", "Запустите проверку. Для просмотра расхождений откройте замечания.", "Сверьте единицы измерения и цены перед экспортом."]){const item=document.createElement('li');item.textContent=txt;guide.append(item)}
