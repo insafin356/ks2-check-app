@@ -244,6 +244,7 @@ const CHIP_KEYS_MARKET = [
   ['Цена не распознана', 'priceUnreadable'], ['Неоднозначный дубль', 'ambiguous'], ['Всего ошибок', 'totalErrors'],
 ];
 
+const review41=new WeakMap()
 function renderReport() {
   document.querySelector('#su-pager')?.remove();const rep = state.report;
   document.querySelector('#v3-score')?.remove()
@@ -282,6 +283,9 @@ function renderReport() {
  btn.onclick=()=>{$('status-filter').value=filter===value?'':value;renderReport()};tiles.append(btn)
  }
  score.append(tiles)
+ if(!errors&&report.length){
+ const ok=document.createElement('div');ok.className='pro41 p41-note';ok.textContent='✓ Проверка завершена. Все '+report.length+' позиций прошли сверку с заданным допуском.';score.append(ok)
+ }
 
  const visible = report.filter(r=>!q||[r.code,r.name,r.contractName].join(' ').toLowerCase().includes(q)).filter(r => !filter || (filter === 'errors'
     ? r.status !== 'ОК'
@@ -311,7 +315,34 @@ function renderReport() {
  current=(current<0?(i?0:rows.length-1):(current+(i?1:-1)+rows.length)%rows.length)
  const row=rows[current];row.scrollIntoView({block:'center',inline:'nearest'});row.classList.add('su-alert');setTimeout(()=>row.classList.remove('su-alert'),1800)
  pager.querySelector('span').textContent='Замечание '+(current+1)+' из '+rows.length})
- $('quick-filter').after(pager)}
+ $('quick-filter').after(pager)
+ const list=visible.filter(x=>x.status!=='ОК')
+ let seen=review41.get(rep)
+ if(!seen){seen=new Set();review41.set(rep,seen)}
+ const launch=document.createElement('button');launch.className='iv-btn';launch.type='button'
+ const label=()=>{launch.textContent='Разбор · '+list.filter(r=>seen.has(r)).length+' из '+list.length}
+ label();pager.append(launch)
+ launch.onclick=()=>{
+ let i=current<0?Math.max(0,list.findIndex(x=>!seen.has(x))):current%list.length
+ const modal=document.createElement('dialog');modal.className='iv-modal pro41';modal.ariaLabel='Разбор замечаний'
+ const paint=()=>{
+ const r=list[i],a=kind==='act',contract=state.contract?.rows.find(x=>x.row===r.contractRow)
+ const money=n=>n==null?'—':esc(fmtNum(n))+' ₽'
+ modal.innerHTML='<div class="iv-row"><strong>Замечание '+(i+1)+' из '+list.length+'</strong><button class="iv-btn" type="button">Закрыть</button></div><h3>'+esc(r.code||'Без шифра')+'</h3><div>'+esc(r.name||'')+'</div><div class="iv-grid"><div class="iv-tile"><small>'+(a?'Акт':'Каталог')+' · № '+esc(a?r.actRow:r.marketRow)+'</small><strong class="v3-hot">'+money(a?r.actPrice:r.marketPrice)+'</strong><small>'+esc(r.unit||'')+'</small></div><div class="iv-tile"><small>Договор · '+esc(contract?.printedRow??r.contractRow??'—')+'</small><strong>'+money(r.contractPrice)+'</strong><small>'+esc(contract?.unit||'')+'</small></div></div><div class="p41-note">'+esc(r.status)+'<br>'+esc(r.note||'')+'</div><p>Разница за единицу · '+money(r.diff)+'</p><small>Отметки действуют до перезагрузки. Результат сверки остаётся прежним.</small><div class="p41-tools"></div>'
+ modal.querySelector('button').onclick=()=>modal.close()
+ const act=(txt,fn)=>{const b=document.createElement('button');b.type='button';b.className='iv-btn';b.textContent=txt;b.onclick=fn;modal.lastChild.append(b);return b}
+ if(contract)act('К позиции договора',()=>{
+ modal.close();state.showAll.contract=true;gotoTab('contract');renderContractPage()
+ const row=$('table-contract').tBodies[0]?.rows[state.contract.rows.indexOf(contract)]
+ if(row){row.tabIndex=-1;row.focus({preventScroll:true});row.scrollIntoView({block:'center',inline:'nearest'});row.classList.add('su-alert');setTimeout(()=>row.classList.remove('su-alert'),2400)}
+ })
+ const mark=act('Просмотрено',()=>{if(seen.has(r))seen.delete(r);else seen.add(r);mark.setAttribute('aria-pressed',String(seen.has(r)));mark.textContent=seen.has(r)?'✓ Просмотрено':'Просмотрено';label()})
+ mark.setAttribute('aria-pressed',String(seen.has(r)));if(seen.has(r))mark.textContent='✓ Просмотрено'
+ for(const [text,step] of [['Назад',-1],['Далее',1]])act(text,()=>{i+=step;paint();modal.scrollTop=0;modal.querySelector('button').focus()}).disabled=!list[i+step]
+ current=i
+ }
+ paint();document.body.append(modal);modal.onclose=()=>modal.remove();modal.showModal()
+ }}
  
   $('report-cards').innerHTML=visible.map(r=>{
     const money=v=>v==null?'—':esc(fmtNum(v))+' ₽';
@@ -519,7 +550,7 @@ $('btn-export').addEventListener('click', () => {
  if(!theme||document.querySelector('#suite-info'))return
  const b=document.createElement('button');b.type='button';b.id='suite-info';b.innerHTML='<span aria-hidden="true">?</span>';theme.before(b)
  const panel=document.createElement('dialog');panel.id='suite-panel';panel.setAttribute('aria-labelledby','suite-title')
- panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 4.0 · 22.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
+ panel.innerHTML='<form method="dialog"><button aria-label="Закрыть" type="submit">×</button></form><small>INSAFIN 4.1 · 22.12.2026</small><h2 id="suite-title">О приложении</h2><h3>Как работать</h3><p>Загрузите договор PDF и акт или каталог Excel. Выберите проверку, откройте замечания и сопоставьте их со строками договора.</p><h3>Связь и доступ</h3><p id="suite-state"></p><p id="suite-access"></p><p id="suite-saved"></p><button type="button" id="suite-update">Проверить обновления</button><p role="status" id="suite-message"></p><small>Разработчик · Сафин Инсаф Фидаэлевич </small>'
  document.body.append(panel)
  const guide=document.createElement('ol');guide.className='iv-guide'
  for(const txt of ["Загрузите договор и выберите акт или каталог.", "Запустите проверку. Для просмотра расхождений откройте замечания.", "Сверьте единицы измерения и цены перед экспортом."]){const item=document.createElement('li');item.textContent=txt;guide.append(item)}
